@@ -22,6 +22,8 @@ Three rules hold across all of them:
 
 from __future__ import annotations
 
+import codecs
+import io
 import json
 import os
 import subprocess
@@ -1814,5 +1816,33 @@ def _finding_line(finding: Finding) -> str:
     return f"{rule}{finding.severity:<8} {where}  {finding.title}"
 
 
-if __name__ == "__main__":  # pragma: no cover
+# ── entry point ──────────────────────────────────────────────────────────────
+
+
+def main() -> None:
+    """The ``honest-ci`` command: the CLI, writing UTF-8 wherever its output goes."""
+
+    _write_utf8()
     app()
+
+
+def _write_utf8() -> None:
+    # On Windows, Python writes to a pipe or a file in the ANSI code page
+    # (cp1252 on an English install), which has no "↔", "✓" or "⚠". The output
+    # is piped whenever an agent or a CI job runs the command, and the first of
+    # those characters ended the run in a UnicodeEncodeError before any gate
+    # ran. UTF-8 rather than replacing what doesn't fit: whoever reads a pipe
+    # today is mostly an agent or a log viewer, and both read UTF-8; it is also
+    # what Python itself writes by default from 3.15 on (PEP 686). A Windows
+    # console already gets UTF-8 (PEP 528), and so does a UTF-8 locale on Linux
+    # or macOS, the Action's included, so nothing changes there. Each stream
+    # keeps the error handler it had.
+    for stream in (sys.stdout, sys.stderr):
+        if not isinstance(stream, io.TextIOWrapper):
+            continue
+        if codecs.lookup(stream.encoding).name != "utf-8":
+            stream.reconfigure(encoding="utf-8")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()
