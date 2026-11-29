@@ -87,7 +87,7 @@ Source = "https://github.com/ChrisShips/honest-ci"
 Issues = "https://github.com/ChrisShips/honest-ci/issues"
 
 [project.scripts]
-honest-ci = "honest_ci.cli:app"
+honest-ci = "honest_ci.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

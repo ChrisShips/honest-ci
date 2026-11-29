@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import inspect
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -934,6 +936,34 @@ def test_a_working_tree_file_whose_name_cannot_be_shown_holds_the_change_for_a_p
     assert repr(hostile) in summary
     for text in (result.stdout, summary):
         assert char not in text
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="the working-tree entry needs git")
+def test_the_command_writes_utf8_to_a_pipe_windows_would_give_a_code_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    workspace = _workspace(tmp_path, patch=CLEAN_PATCH, required_checks='["review"]')
+    _git(workspace, "init", "--quiet")
+    _git(workspace, "-c", "user.name=Dev", "-c", "user.email=dev@example.com", "add", "--all")
+    _git(workspace, "-c", "user.name=Dev", "-c", "user.email=dev@example.com", "commit", "-qm", "base")
+    (workspace / "src" / "refund.py").write_text(
+        "def split_refund(order, amount):\n    # split by line item\n    return 0\n",
+        encoding="utf-8",
+    )
+    # What Python hands a command on Windows when its output is piped or
+    # redirected, as it is under an agent or a CI job: a strict cp1252 stream,
+    # which has no "↔" for the working tree's source line.
+    piped = io.BytesIO()
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(piped, encoding="cp1252"))
+    monkeypatch.setattr(sys, "argv", ["honest-ci", "verify", "--workspace", str(workspace)])
+
+    with pytest.raises(SystemExit) as exited:
+        cli.main()
+
+    sys.stdout.flush()
+    output = piped.getvalue().decode("utf-8")
+    assert exited.value.code == 0, output
+    assert "Source    : git diff (working tree ↔ HEAD)" in output
 
 
 # ── the regression gate, end to end ─────────────────────────────────────────
