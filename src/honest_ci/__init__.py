@@ -22,7 +22,7 @@ from .runner import GateRunner, verify_change
 from .settings import Settings
 from .state import RunState
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = [
     "GATE_SEQUENCE",
