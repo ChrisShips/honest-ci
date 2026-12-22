@@ -58,8 +58,27 @@ Under the FCL, the license check is the line between free and paid: where it doe
 
 When you cite a § number, a table or a passage, and that document hasn't come up earlier in this conversation, you must write out the file name: `AGENTS.md` hard constraint 4, not just "constraint 4". You don't know which copy the other side has open, or whether it has uncommitted changes; a citation that doesn't name its file is one the other side can't check.
 
-The README is for people who install the Action on GitHub.
+The README is for people who install the Action on GitHub. Its first screen says what honest-ci does and how to install it. Details go in docs/.
 
 ## Where things are
 
-See [README.md](README.md#repository-layout).
+```
+action.yml                 the GitHub Action
+action-requirements.txt    what the Action installs besides honest-ci, pinned with hashes (make lock)
+src/honest_ci/
+  cli.py                   the honest-ci command
+  runner.py                runs the gates in order: routing, retries, checkpoints
+  gates/review.py          the review gate: rules, scanners, test integrity, judgment rules
+  gates/regression.py      the regression gate: the test suite and coverage, in a sandbox
+  integrity.py             the test-integrity checks, from the diff alone
+  rules.py, policy.py      the rules file and the policy file
+  approvals.py             which approvals on the platform count
+  grounding.py             the checks every model answer has to pass
+  report.py                the comment, the job summary and evidence.md
+  contracts.py             the evidence pack and the fingerprint
+  adapters/                GitHub, the model providers and the scanners
+  resources/               the files honest-ci init --github writes
+examples/                  a Python demo and a Java (Maven) example
+bench/                     how often the checks fire on agent pull requests
+docs/                      the pages the README links to, the evidence pack's schema and the demo GIF
+```
